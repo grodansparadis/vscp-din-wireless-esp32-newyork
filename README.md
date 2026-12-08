@@ -1,5 +1,7 @@
 # vscp-din-wireless-esp32-newyork
 
+[![Build](https://github.com/grodansparadis/vscp-din-wireless-esp32-newyork/actions/workflows/build.yml/badge.svg)](https://github.com/grodansparadis/vscp-din-wireless-esp32-newyork/actions/workflows/build.yml)
+
 The New York LCD display module: the [CAN4VSCP New York](https://github.com/grodansparadis/can4vscp-newyork-lcd-display-controller) on an ESP32-S3, with CAN **or** Wi-Fi.
 
 New York is a general text display node for HD44780 character LCDs (one to four lines), with four buttons and two LEDs. Text lines are kept in a buffer and can hold escapes (`%rn23`, `%pn1` ...) that show live values: display registers filled from measurement events by the decision matrix, and display parameters set with CLASS1.DISPLAY events. The display shows the buffer from an index or page by page (round robin), and CLASS1.DISPLAY events write to it directly; each line has its own subzone. It has the same registers, events and decision matrix as the CAN4VSCP New York.

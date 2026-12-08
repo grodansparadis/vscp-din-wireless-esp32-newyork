@@ -1,0 +1,56 @@
+name: Build
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  firmware:
+    name: Firmware (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v6.1.1
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [ esp32s3, esp32c3 ]
+    defaults:
+      run:
+        shell: bash
+        working-directory: firmware
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Build
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py set-target ${{ matrix.target }}
+          idf.py build
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v7
+        with:
+          name: firmware-${{ matrix.target }}
+          path: |
+            firmware/build/*.bin
+            firmware/build/*.elf
+            firmware/build/bootloader/*.bin
+            firmware/build/partition_table/*.bin
+          if-no-files-found: error
+
+  host-test:
+    name: Host test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Build and run
+        run: |
+          cmake -S firmware/test/host -B build-host
+          cmake --build build-host
+          ctest --test-dir build-host --output-on-failure
