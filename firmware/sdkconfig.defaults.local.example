@@ -1,0 +1,7 @@
+# Copy to sdkconfig.defaults.local (not committed) and edit, then
+# delete sdkconfig (or run idf.py reconfigure) so the values are used.
+CONFIG_NEWYORK_TRANSPORT_DEFAULT_WIFI=y
+CONFIG_NEWYORK_WIFI_SSID="ssid"
+CONFIG_NEWYORK_WIFI_PASSWORD="password"
+CONFIG_NEWYORK_MQTT_ENABLE=y
+CONFIG_NEWYORK_MQTT_URI="mqtt://192.168.1.7:1883"

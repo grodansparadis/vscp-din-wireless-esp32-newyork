@@ -1,0 +1,343 @@
+menu "VSCP New York LCD display module"
+
+    choice NEWYORK_TRANSPORT_DEFAULT
+        prompt "Transport on first start"
+        default NEWYORK_TRANSPORT_DEFAULT_CAN
+        help
+            The transport used the first time the module starts (and after the
+            flash is erased). It is saved in register 66 and can be changed
+            later in that register or by holding the init button for ten
+            seconds.
+
+        config NEWYORK_TRANSPORT_DEFAULT_CAN
+            bool "CAN (CAN4VSCP, VSCP Level I)"
+        config NEWYORK_TRANSPORT_DEFAULT_WIFI
+            bool "Wi-Fi (VSCP Level II)"
+    endchoice
+
+    config NEWYORK_MDF_URL
+        string "MDF URL (max 32 characters, without http://)"
+        default "eurosource.se/newyork_esp32.xml"
+
+    menu "Display"
+        comment "HD44780 compatible character LCD. At most 80 characters (one controller)."
+
+        config NEWYORK_LCD_COLUMNS
+            int "Characters on a line"
+            range 8 40
+            default 16
+            help
+                Line width, read in register 10. Also the width of a buffer line.
+
+        config NEWYORK_LCD_LINES
+            int "Lines"
+            range 1 4
+            default 2
+            help
+                Number of lines, read in register 11. Columns x lines must be at
+                most 80 (16x1, 16x2, 20x2, 40x2, 16x4, 20x4 ...).
+
+        config NEWYORK_BUFFER_LINES
+            int "Buffer lines"
+            range 1 64
+            default 16
+            help
+                Text lines kept by the module (register 33). The display shows
+                some of them: from the buffer index (register 32) or one page
+                after the other in round robin mode. Saved in flash.
+
+        choice NEWYORK_LCD_INTERFACE
+            prompt "LCD interface"
+            default NEWYORK_LCD_PARALLEL
+
+            config NEWYORK_LCD_PARALLEL
+                bool "4-bit parallel (RS, E, D4-D7; RW to GND)"
+            config NEWYORK_LCD_I2C
+                bool "I2C with a PCF8574 backpack"
+        endchoice
+
+        config NEWYORK_LCD_RS_GPIO
+            int "RS GPIO"
+            depends on NEWYORK_LCD_PARALLEL
+            range 0 48
+            default 19 if IDF_TARGET_ESP32
+            default 0 if IDF_TARGET_ESP32C3
+            default 4
+        config NEWYORK_LCD_E_GPIO
+            int "E GPIO"
+            depends on NEWYORK_LCD_PARALLEL
+            range 0 48
+            default 23 if IDF_TARGET_ESP32
+            default 1 if IDF_TARGET_ESP32C3
+            default 5
+        config NEWYORK_LCD_D4_GPIO
+            int "D4 GPIO"
+            depends on NEWYORK_LCD_PARALLEL
+            range 0 48
+            default 18 if IDF_TARGET_ESP32
+            default 2 if IDF_TARGET_ESP32C3
+            default 6
+        config NEWYORK_LCD_D5_GPIO
+            int "D5 GPIO"
+            depends on NEWYORK_LCD_PARALLEL
+            range 0 48
+            default 17 if IDF_TARGET_ESP32
+            default 3 if IDF_TARGET_ESP32C3
+            default 7
+        config NEWYORK_LCD_D6_GPIO
+            int "D6 GPIO"
+            depends on NEWYORK_LCD_PARALLEL
+            range 0 48
+            default 16 if IDF_TARGET_ESP32
+            default 4 if IDF_TARGET_ESP32C3
+            default 15
+        config NEWYORK_LCD_D7_GPIO
+            int "D7 GPIO"
+            depends on NEWYORK_LCD_PARALLEL
+            range 0 48
+            default 15 if IDF_TARGET_ESP32
+            default 5 if IDF_TARGET_ESP32C3
+            default 16
+
+        config NEWYORK_LCD_I2C_SDA_GPIO
+            int "I2C SDA GPIO"
+            depends on NEWYORK_LCD_I2C
+            range 0 48
+            default 13 if IDF_TARGET_ESP32
+            default 4 if IDF_TARGET_ESP32C3
+            default 8
+        config NEWYORK_LCD_I2C_SCL_GPIO
+            int "I2C SCL GPIO"
+            depends on NEWYORK_LCD_I2C
+            range 0 48
+            default 14 if IDF_TARGET_ESP32
+            default 5 if IDF_TARGET_ESP32C3
+            default 9
+        config NEWYORK_LCD_I2C_ADDRESS
+            hex "PCF8574 I2C address"
+            depends on NEWYORK_LCD_I2C
+            range 0x20 0x3f
+            default 0x27
+            help
+                0x27 for most PCF8574T backpacks, 0x3F for PCF8574AT.
+    endmenu
+
+    menu "Board"
+        comment "Defaults: ESP32-S3-WROOM-1 board. Other defaults for the ESP32 and ESP32-C3."
+        comment "ESP32-C3: GPIO20/21 (UART0) are CAN RX/TX, so the log is on USB."
+
+        config NEWYORK_BUTTON0_GPIO
+            int "Button 0 GPIO (-1 = not used)"
+            range -1 48
+            default 26 if IDF_TARGET_ESP32
+            default 0 if IDF_TARGET_ESP32C3
+            default 12
+        config NEWYORK_BUTTON1_GPIO
+            int "Button 1 GPIO (-1 = not used)"
+            range -1 48
+            default 27 if IDF_TARGET_ESP32
+            default 1 if IDF_TARGET_ESP32C3
+            default 13
+        config NEWYORK_BUTTON2_GPIO
+            int "Button 2 GPIO (-1 = not used)"
+            range -1 48
+            default 32 if IDF_TARGET_ESP32
+            default 3 if IDF_TARGET_ESP32C3
+            default 14
+        config NEWYORK_BUTTON3_GPIO
+            int "Button 3 GPIO (-1 = not used)"
+            range -1 48
+            default 33 if IDF_TARGET_ESP32
+            default 10 if IDF_TARGET_ESP32C3
+            default 21
+
+        config NEWYORK_LED0_GPIO
+            int "LED 0 GPIO (-1 = not used)"
+            range -1 48
+            default 25 if IDF_TARGET_ESP32
+            default 6 if IDF_TARGET_ESP32C3
+            default 17
+        config NEWYORK_LED1_GPIO
+            int "LED 1 GPIO (-1 = not used)"
+            range -1 48
+            default 4 if IDF_TARGET_ESP32
+            default -1 if IDF_TARGET_ESP32C3
+            default 18
+
+        config NEWYORK_LED_ACTIVE_HIGH
+            bool "LED 0/1 are lit when the GPIO is high"
+            default y
+
+        config NEWYORK_STATUS_LED_GPIO
+            int "Status LED GPIO (-1 = no LED)"
+            range -1 48
+            default 2 if IDF_TARGET_ESP32
+            default 7 if IDF_TARGET_ESP32C3
+            default 2
+
+        config NEWYORK_STATUS_LED_ACTIVE_HIGH
+            bool "Status LED is lit when the GPIO is high"
+            default y
+
+        config NEWYORK_INIT_BUTTON_GPIO
+            int "Init button GPIO (pressed = low)"
+            range 0 48
+            default 0 if IDF_TARGET_ESP32
+            default 9 if IDF_TARGET_ESP32C3
+            default 0
+
+        config NEWYORK_CAN_TX_GPIO
+            int "CAN TX GPIO (transceiver D)"
+            range 0 48
+            default 21 if IDF_TARGET_ESP32
+            default 21 if IDF_TARGET_ESP32C3
+            default 10
+
+        config NEWYORK_CAN_RX_GPIO
+            int "CAN RX GPIO (transceiver R)"
+            range 0 48
+            default 22 if IDF_TARGET_ESP32
+            default 20 if IDF_TARGET_ESP32C3
+            default 11
+    endmenu
+
+    menu "Wi-Fi"
+        config NEWYORK_WIFI_SSID
+            string "SSID"
+            default ""
+            help
+                Wi-Fi network to join. Set it in sdkconfig.defaults.local
+                (not committed) or with idf.py menuconfig.
+
+        config NEWYORK_WIFI_PASSWORD
+            string "Password"
+            default ""
+
+        config NEWYORK_WIFI_NICKNAME
+            hex "Nickname for CLASS1.PROTOCOL register access over Wi-Fi"
+            range 0x00 0xfe
+            default 0x10
+            help
+                A Level II node has no nickname discovery. CLASS1.PROTOCOL
+                register read/write events for this nickname are answered.
+                The nickname can be changed in the standard registers.
+    endmenu
+
+    menu "VSCP link protocol (TCP/IP)"
+        config NEWYORK_LINK_ENABLE
+            bool "Enable the VSCP link protocol server"
+            default y
+
+        config NEWYORK_LINK_PORT
+            int "Port"
+            default 9598
+            depends on NEWYORK_LINK_ENABLE
+
+        config NEWYORK_LINK_MAX_CLIENTS
+            int "Max number of clients at the same time"
+            range 1 8
+            default 3
+            depends on NEWYORK_LINK_ENABLE
+
+        config NEWYORK_LINK_USER
+            string "User"
+            default "vscp"
+            depends on NEWYORK_LINK_ENABLE
+
+        config NEWYORK_LINK_PASSWORD
+            string "Password"
+            default "secret"
+            depends on NEWYORK_LINK_ENABLE
+    endmenu
+
+    menu "UDP"
+        config NEWYORK_UDP_ENABLE
+            bool "Send and receive VSCP frames over UDP"
+            default y
+
+        config NEWYORK_UDP_PORT
+            int "Port (local and remote)"
+            default 33333
+            depends on NEWYORK_UDP_ENABLE
+
+        config NEWYORK_UDP_REMOTE_HOST
+            string "Send to (IPv4 address)"
+            default "255.255.255.255"
+            depends on NEWYORK_UDP_ENABLE
+            help
+                Events from the node are sent here. The default is the broadcast
+                address, so every host on the local network gets them.
+    endmenu
+
+    menu "Multicast"
+        config NEWYORK_MULTICAST_ENABLE
+            bool "Send and receive VSCP frames on the VSCP multicast group"
+            default y
+
+        config NEWYORK_MULTICAST_GROUP
+            string "Group"
+            default "224.0.23.158"
+            depends on NEWYORK_MULTICAST_ENABLE
+
+        config NEWYORK_MULTICAST_PORT
+            int "Port"
+            default 44444
+            depends on NEWYORK_MULTICAST_ENABLE
+
+        config NEWYORK_MULTICAST_TTL
+            int "TTL"
+            range 1 255
+            default 1
+            depends on NEWYORK_MULTICAST_ENABLE
+    endmenu
+
+    menu "MQTT"
+        config NEWYORK_MQTT_ENABLE
+            bool "Publish and receive VSCP JSON events over MQTT"
+            default n
+
+        config NEWYORK_MQTT_URI
+            string "Broker URI"
+            default "mqtt://192.168.1.9:1883"
+            depends on NEWYORK_MQTT_ENABLE
+
+        config NEWYORK_MQTT_USER
+            string "User"
+            default ""
+            depends on NEWYORK_MQTT_ENABLE
+
+        config NEWYORK_MQTT_PASSWORD
+            string "Password"
+            default ""
+            depends on NEWYORK_MQTT_ENABLE
+
+        config NEWYORK_MQTT_PUBLISH_TOPIC
+            string "Publish topic"
+            default "vscp/{guid}/{class}/{type}"
+            depends on NEWYORK_MQTT_ENABLE
+            help
+                Topic for events from the node. {guid}, {class} and {type} are
+                replaced by the node GUID (FF:FF:...) and the event class and type.
+
+        config NEWYORK_MQTT_SUBSCRIBE_TOPIC
+            string "Subscribe topic"
+            default "vscp/{guid}/in"
+            depends on NEWYORK_MQTT_ENABLE
+            help
+                Events (VSCP JSON) published here are handled by the node.
+                {guid} is replaced by the node GUID.
+    endmenu
+
+
+    menu "Time"
+        config NEWYORK_SNTP_ENABLE
+            bool "Get the time with SNTP (Wi-Fi, event timestamps)"
+            default y
+
+        config NEWYORK_SNTP_SERVER
+            string "SNTP server"
+            default "pool.ntp.org"
+            depends on NEWYORK_SNTP_ENABLE
+    endmenu
+
+endmenu
