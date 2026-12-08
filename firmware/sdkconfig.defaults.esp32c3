@@ -1,0 +1,5 @@
+# ESP32-C3: GPIO20/21 (UART0) are the CAN RX/TX pins, so the console
+# (log output) is on the USB serial/JTAG port only. The C3 has too few
+# pins for a parallel LCD next to the buttons, LEDs and CAN: use I2C.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_NEWYORK_LCD_I2C=y

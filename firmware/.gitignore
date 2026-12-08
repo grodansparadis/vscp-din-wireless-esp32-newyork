@@ -1,0 +1,7 @@
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+# Local settings (Wi-Fi credentials, broker address ...), see README
+sdkconfig.defaults.local
+__pycache__/

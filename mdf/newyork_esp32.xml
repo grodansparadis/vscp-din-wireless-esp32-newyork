@@ -1,0 +1,1089 @@
+<?xml version = "1.0" encoding = "UTF-8" ?>
+<!-- New York LCD display module for the ESP32 (CAN or Wi-Fi). Ake Hedman, the VSCP project -->
+<vscp>
+<module>
+    <name>New York LCD display module (ESP32)</name>
+    <level>1</level>
+    <model>ESP32-S3</model>
+    <version>1</version>
+    <changed>2026-12-08</changed>
+    <description lang="en">
+        A general text display node for HD44780 character LCDs with one to
+        four lines, four buttons and two LEDs. Text lines are kept in a
+        buffer and can hold escapes (%rn23, %pn1 ...) that show values from
+        display registers (stored from measurement events by the decision
+        matrix) and display parameters (CLASS1.DISPLAY, Type=6). The display
+        shows the buffer from an index or page by page (round robin), and
+        CLASS1.DISPLAY events write to it directly. Each line has its own
+        subzone. ESP32 version of the CAN4VSCP New York, with the same
+        registers, events and decision matrix. It works as a Level I node on
+        a CAN4VSCP bus or as a Level II node over Wi-Fi (VSCP link protocol,
+        UDP, multicast and MQTT). The transport is set in register 66.
+    </description>
+    <infourl>https://github.com/grodansparadis/vscp-din-wireless-esp32-newyork</infourl>
+    <buffersize>8</buffersize>
+    <manufacturer>
+        <name>Grodans Paradis AB</name>
+        <address>
+            <street>Brattbergavägen 17</street>
+            <city>Los</city>
+            <postcode>82770</postcode>
+            <country>Sweden</country>
+        </address>
+        <telephone>
+            <number>+46 8 40011835 </number>
+            <description lang="en" >Main Reception</description>
+        </telephone>
+        <email>
+            <address>support@grodansparadis.com</address>
+            <description>Support email</description>
+        </email>
+        <email>
+            <address>sales@grodansparadis.com</address>
+            <description>Sales inquires email</description>
+        </email>
+        <email>
+            <address>info@grodansparadis.com</address>
+            <description>General email</description>
+        </email>
+        <web>
+            <address>http://www.grodansparadis.com</address>
+            <description>Main web site</description>
+        </web>
+    </manufacturer>
+
+    <!-- Firmware for the device: built with ESP-IDF and flashed over USB/serial -->
+    <files>
+    </files>
+
+    <!-- Full documentation for the device -->
+    <manual path="https://grodansparadis.github.io/vscp-din-wireless-esp32-newyork/"
+        lang="en"
+        format="html">
+        <description lang="en" >
+        Manual for the New York LCD display module for the ESP32.
+        </description>
+    </manual>
+
+    <!-- No VSCP bootloader -->
+    <boot>
+        <algorithm>255</algorithm>
+        <blocksize>0</blocksize>
+        <blockcount>0</blockcount>
+    </boot>
+
+    <registers>
+
+        <reg page="0" offset="0" default="0" bgcolor="0xfff3d4">
+            <name lang="en">Zone</name>
+            <description lang="en">
+            Zone this module belongs to. CLASS1.DISPLAY events must have this zone (or 255) in byte 1. Sent in the button events.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="1" default="0" bgcolor="0xfff3d4">
+            <name lang="en">Subzone line 0</name>
+            <description lang="en">
+            Subzone of display line 0. CLASS1.DISPLAY events with this subzone in byte 2 act on line 0; 255 is all lines. Also the subzone of the module and of the button events.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="2" default="1" bgcolor="0xfff3d4">
+            <name lang="en">Subzone line 1</name>
+            <description lang="en">
+            Subzone of display line 1. CLASS1.DISPLAY events with this subzone in byte 2 act on line 1; 255 is all lines.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="3" default="2" bgcolor="0xfff3d4">
+            <name lang="en">Subzone line 2</name>
+            <description lang="en">
+            Subzone of display line 2. CLASS1.DISPLAY events with this subzone in byte 2 act on line 2; 255 is all lines.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="4" default="3" bgcolor="0xfff3d4">
+            <name lang="en">Subzone line 3</name>
+            <description lang="en">
+            Subzone of display line 3. CLASS1.DISPLAY events with this subzone in byte 2 act on line 3; 255 is all lines.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="9" default="4" bgcolor="0xfff3d4">
+            <name lang="en">Subzone character matrix</name>
+            <description lang="en">
+            Subzone for custom character data. Write Display Buffer (CLASS1.DISPLAY, Type=4) events with this subzone define the eight custom characters (CGRAM): five bytes for each event index, eight rows for each character. Characters 0-7 are shown for character codes 8-15.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="10" default="16" bgcolor="0xE5FFCC">
+            <name lang="en">Line width</name>
+            <description lang="en">
+            Number of characters on a line. Also the width of a buffer line.
+            </description>
+            <access>r</access>
+        </reg>
+        <reg page="0" offset="11" default="2" bgcolor="0xE5FFCC">
+            <name lang="en">Number of lines</name>
+            <description lang="en">
+            Number of lines on the display (1-4).
+            </description>
+            <access>r</access>
+        </reg>
+        <reg page="0" offset="12" default="5" bgcolor="0xE5FFCC">
+            <name lang="en">Character matrix width</name>
+            <description lang="en">
+            Width of a character in dots (5, for 5x8 dot characters).
+            </description>
+            <access>r</access>
+        </reg>
+        <reg page="0" offset="13" default="0" bgcolor="0xFFFFCC">
+            <name lang="en">Button states</name>
+            <description lang="en">
+            State of button 0-3 in bit 0-3. 1 = the button is active.
+            </description>
+            <access>r</access>
+            <bit pos="0" default="false">
+                <name lang="en">Button 0</name>
+                <description lang="en">1 when button 0 is active.</description>
+            </bit>
+            <bit pos="1" default="false">
+                <name lang="en">Button 1</name>
+                <description lang="en">1 when button 1 is active.</description>
+            </bit>
+            <bit pos="2" default="false">
+                <name lang="en">Button 2</name>
+                <description lang="en">1 when button 2 is active.</description>
+            </bit>
+            <bit pos="3" default="false">
+                <name lang="en">Button 3</name>
+                <description lang="en">1 when button 3 is active.</description>
+            </bit>
+        </reg>
+        <reg page="0" offset="14" default="0" bgcolor="0xFFFFCC">
+            <name lang="en">Button active states</name>
+            <description lang="en">
+            Level that is active for button 0-3, bit 0-3. 0 = low is active (pull-up), 1 = high is active (pull-down).
+            </description>
+            <access>rw</access>
+            <bit pos="0" default="false">
+                <name lang="en">Button 0 active high</name>
+                <description lang="en">0: button 0 is active when low. 1: active when high.</description>
+            </bit>
+            <bit pos="1" default="false">
+                <name lang="en">Button 1 active high</name>
+                <description lang="en">0: button 1 is active when low. 1: active when high.</description>
+            </bit>
+            <bit pos="2" default="false">
+                <name lang="en">Button 2 active high</name>
+                <description lang="en">0: button 2 is active when low. 1: active when high.</description>
+            </bit>
+            <bit pos="3" default="false">
+                <name lang="en">Button 3 active high</name>
+                <description lang="en">0: button 3 is active when low. 1: active when high.</description>
+            </bit>
+        </reg>
+        <reg page="0" offset="15" default="0xff" bgcolor="0xFFFFCC">
+            <name lang="en">Buttons enable</name>
+            <description lang="en">
+            Events for the buttons. Bit 2n: On when button n becomes active. Bit 2n+1: Off when button n is released.
+            </description>
+            <access>rw</access>
+            <bit pos="0" width="1" default="true">
+                <name lang="en">Button 0 On</name>
+                <description lang="en">Send On (CLASS1.INFORMATION, Type=3) when button 0 goes from inactive to active.</description>
+            </bit>
+            <bit pos="1" width="1" default="true">
+                <name lang="en">Button 0 Off</name>
+                <description lang="en">Send Off (CLASS1.INFORMATION, Type=4) when button 0 goes from active to inactive.</description>
+            </bit>
+            <bit pos="2" width="1" default="true">
+                <name lang="en">Button 1 On</name>
+                <description lang="en">Send On (CLASS1.INFORMATION, Type=3) when button 1 goes from inactive to active.</description>
+            </bit>
+            <bit pos="3" width="1" default="true">
+                <name lang="en">Button 1 Off</name>
+                <description lang="en">Send Off (CLASS1.INFORMATION, Type=4) when button 1 goes from active to inactive.</description>
+            </bit>
+            <bit pos="4" width="1" default="true">
+                <name lang="en">Button 2 On</name>
+                <description lang="en">Send On (CLASS1.INFORMATION, Type=3) when button 2 goes from inactive to active.</description>
+            </bit>
+            <bit pos="5" width="1" default="true">
+                <name lang="en">Button 2 Off</name>
+                <description lang="en">Send Off (CLASS1.INFORMATION, Type=4) when button 2 goes from active to inactive.</description>
+            </bit>
+            <bit pos="6" width="1" default="true">
+                <name lang="en">Button 3 On</name>
+                <description lang="en">Send On (CLASS1.INFORMATION, Type=3) when button 3 goes from inactive to active.</description>
+            </bit>
+            <bit pos="7" width="1" default="true">
+                <name lang="en">Button 3 Off</name>
+                <description lang="en">Send Off (CLASS1.INFORMATION, Type=4) when button 3 goes from active to inactive.</description>
+            </bit>
+        </reg>
+        <reg page="0" offset="16" default="0" bgcolor="0xFFFFCC">
+            <name lang="en">LED state</name>
+            <description lang="en">
+            LED0 in bit 0-1, LED1 in bit 2-3. 0 = off, 1 = on, 2 = blink. Not saved.
+            </description>
+            <access>rw</access>
+            <bit pos="0" width="2" default="0">
+                <name lang="en">LED 0</name>
+                <description lang="en">0 = off, 1 = on, 2 = blink.</description>
+            </bit>
+            <bit pos="2" width="2" default="0">
+                <name lang="en">LED 1</name>
+                <description lang="en">0 = off, 1 = on, 2 = blink.</description>
+            </bit>
+        </reg>
+        <reg page="0" offset="17" default="0" bgcolor="0xFFFFCC">
+            <name lang="en">Write lock</name>
+            <description lang="en">
+            If several nodes set up this module, use this register as a lock: while it is not zero no other node should write the registers. The module does not check it. Not saved.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="18" default="0" bgcolor="0xFFFFCC">
+            <name lang="en">Mode</name>
+            <description lang="en">
+            0 - Static: the buffer lines from the buffer index (register 32) are shown.\n1 - Round robin: the buffer is shown one page (as many lines as the display has) after the other.
+            </description>
+            <access>rw</access>
+            <valuelist>
+                <item value="0">
+                    <name lang="en">Static</name>
+                    <description lang="en">Show the buffer from the buffer index.</description>
+                </item>
+                <item value="1">
+                    <name lang="en">Round robin</name>
+                    <description lang="en">Show one page after the other; pages with no text are skipped.</description>
+                </item>
+            </valuelist>
+        </reg>
+        <reg page="0" offset="19" default="5" bgcolor="0xFFFFCC">
+            <name lang="en">Round robin time</name>
+            <description lang="en">
+            Seconds each page is shown in round robin mode (0 = 1 second).
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="32" default="0" bgcolor="0xCCFFFF">
+            <name lang="en">Buffer index</name>
+            <description lang="en">
+            The first buffer line on the display in static mode. Lines past the buffer are blank. The decision matrix action 3 sets it (not saved).
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="33" default="16" bgcolor="0xCCFFFF">
+            <name lang="en">Number of buffer lines</name>
+            <description lang="en">
+            Number of buffer lines.
+            </description>
+            <access>r</access>
+        </reg>
+        <reg page="0" offset="34" default="0" bgcolor="0xCCFFFF">
+            <name lang="en">Active buffer line</name>
+            <description lang="en">
+            Buffer line for register 36 (0 to number of buffer lines - 1). Not saved.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="35" default="0" bgcolor="0xCCFFFF">
+            <name lang="en">Active buffer position</name>
+            <description lang="en">
+            Position in the line for register 36 (0 to line width - 1). Not saved.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="36" default="0" bgcolor="0xCCFFFF">
+            <name lang="en">Data at position</name>
+            <description lang="en">
+            Character at the active buffer line and position. The buffer is saved. A 0 ends the line. Escapes: %r and %p followed by an optional type and a one to three digit index, %% for %.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="37" default="32" bgcolor="0xCCCCFF">
+            <name lang="en">Number of display registers</name>
+            <description lang="en">
+            Number of display registers (%r escapes).
+            </description>
+            <access>r</access>
+        </reg>
+        <reg page="0" offset="38" default="0" bgcolor="0xCCCCFF">
+            <name lang="en">Active display register</name>
+            <description lang="en">
+            Display register for register 43. Not saved.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="39" default="0" bgcolor="0xCCCCFF">
+            <name lang="en">Index in display register</name>
+            <description lang="en">
+            Byte (0-7) of the active display register for register 43. Byte 0 is the data coding byte. Not saved.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="40" default="32" bgcolor="0xCCCCFF">
+            <name lang="en">Number of parameter registers</name>
+            <description lang="en">
+            Number of display parameters (%p escapes).
+            </description>
+            <access>r</access>
+        </reg>
+        <reg page="0" offset="41" default="0" bgcolor="0xCCCCFF">
+            <name lang="en">Active parameter register</name>
+            <description lang="en">
+            Display parameter for register 44. Not saved.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="42" default="0" bgcolor="0xCCCCFF">
+            <name lang="en">Index in parameter register</name>
+            <description lang="en">
+            Byte (0-7) of the active parameter for register 44. Byte 0 is the data coding byte. Not saved.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="43" default="0" bgcolor="0xCCCCFF">
+            <name lang="en">Display register data</name>
+            <description lang="en">
+            Byte at the index (register 39) of the active display register (register 38). Write the coding byte (index 0) first, then the data bytes in order. Display registers are not saved. ESP32 addition.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="44" default="0" bgcolor="0xCCCCFF">
+            <name lang="en">Parameter register data</name>
+            <description lang="en">
+            Byte at the index (register 42) of the active parameter (register 41). Write the coding byte (index 0) first, then the data bytes in order. Parameters are not saved. ESP32 addition.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="66" default="0" bgcolor="0xd4f3ff">
+            <name lang="en">Transport</name>
+            <description lang="en">
+            Transport the module uses (ESP32). Used after the next restart.\n0 - CAN (CAN4VSCP, Level I).\n1 - Wi-Fi (Level II: link protocol, UDP, multicast, MQTT).\nCan also be changed by holding the init button for ten seconds.
+            </description>
+            <access>rw</access>
+            <valuelist>
+                <item value="0">
+                    <name lang="en">CAN</name>
+                    <description lang="en">CAN4VSCP bus, VSCP Level I</description>
+                </item>
+                <item value="1">
+                    <name lang="en">Wi-Fi</name>
+                    <description lang="en">Wi-Fi, VSCP Level II</description>
+                </item>
+            </valuelist>
+        </reg>
+        <reg page="0" offset="72" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 1: Oaddr</name>
+            <description lang="en">
+            Originating address. The nickname of the node that should trigger the action, checked if bit 6 of the flags is set. On Wi-Fi the last byte of the sender GUID is used.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="73" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 1: Flags</name>
+            <description lang="en">
+            Flags for the decision matrix row.\nBit 7 enables the row. Bit 6: check the originating address.\nBit 4/3: check zone/subzone (the module zone, the subzone of one of the lines).\nBit 1/0: bit 8 of the class mask/filter.
+            </description>
+            <access>rw</access>
+            <bit pos="0" default="false">
+                <name lang="en">Class filter bit 8</name>
+                <description lang="en">Bit 8 (the ninth bit) of the class filter.</description>
+            </bit>
+            <bit pos="1" default="false">
+                <name lang="en">Class mask bit 8</name>
+                <description lang="en">Bit 8 (the ninth bit) of the class mask.</description>
+            </bit>
+            <bit pos="2" default="false">
+                <name lang="en">Reserved</name>
+                <description lang="en">Not used.</description>
+            </bit>
+            <bit pos="3" default="false">
+                <name lang="en">Subzone match</name>
+                <description lang="en">If set the subzone of the event (data byte 2) must be the subzone of one of the lines (or 255).</description>
+            </bit>
+            <bit pos="4" default="false">
+                <name lang="en">Zone match</name>
+                <description lang="en">If set the zone of the event (data byte 1) must be the module zone (or 255).</description>
+            </bit>
+            <bit pos="5" default="false">
+                <name lang="en">Hardcoded</name>
+                <description lang="en">Not used.</description>
+            </bit>
+            <bit pos="6" default="false">
+                <name lang="en">Check originating address</name>
+                <description lang="en">If set the nickname of the sender must be the one in the Oaddr byte.</description>
+            </bit>
+            <bit pos="7" default="false">
+                <name lang="en">Enable</name>
+                <description lang="en">Enable (1) or disable (0) the decision matrix row.</description>
+            </bit>
+        </reg>
+        <reg page="0" offset="74" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 1: Class mask (low eight bits)</name>
+            <description lang="en">
+            The low eight bits of the class mask. Bit 8 is bit 1 of the flags.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="75" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 1: Class filter (low eight bits)</name>
+            <description lang="en">
+            The low eight bits of the class filter. Bit 8 is bit 0 of the flags.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="76" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 1: Type mask</name>
+            <description lang="en">
+            Type mask for the events that trigger the action.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="77" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 1: Type filter</name>
+            <description lang="en">
+            Type filter for the events that trigger the action.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="78" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 1: Action</name>
+            <description lang="en">
+            The action to do when an event matches the row.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="79" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 1: Action parameter</name>
+            <description lang="en">
+            Display register (action 1), parameter (action 2) or buffer index (action 3).
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="80" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 2: Oaddr</name>
+            <description lang="en">
+            Originating address. The nickname of the node that should trigger the action, checked if bit 6 of the flags is set. On Wi-Fi the last byte of the sender GUID is used.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="81" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 2: Flags</name>
+            <description lang="en">
+            Flags for the decision matrix row.\nBit 7 enables the row. Bit 6: check the originating address.\nBit 4/3: check zone/subzone (the module zone, the subzone of one of the lines).\nBit 1/0: bit 8 of the class mask/filter.
+            </description>
+            <access>rw</access>
+            <bit pos="0" default="false">
+                <name lang="en">Class filter bit 8</name>
+                <description lang="en">Bit 8 (the ninth bit) of the class filter.</description>
+            </bit>
+            <bit pos="1" default="false">
+                <name lang="en">Class mask bit 8</name>
+                <description lang="en">Bit 8 (the ninth bit) of the class mask.</description>
+            </bit>
+            <bit pos="2" default="false">
+                <name lang="en">Reserved</name>
+                <description lang="en">Not used.</description>
+            </bit>
+            <bit pos="3" default="false">
+                <name lang="en">Subzone match</name>
+                <description lang="en">If set the subzone of the event (data byte 2) must be the subzone of one of the lines (or 255).</description>
+            </bit>
+            <bit pos="4" default="false">
+                <name lang="en">Zone match</name>
+                <description lang="en">If set the zone of the event (data byte 1) must be the module zone (or 255).</description>
+            </bit>
+            <bit pos="5" default="false">
+                <name lang="en">Hardcoded</name>
+                <description lang="en">Not used.</description>
+            </bit>
+            <bit pos="6" default="false">
+                <name lang="en">Check originating address</name>
+                <description lang="en">If set the nickname of the sender must be the one in the Oaddr byte.</description>
+            </bit>
+            <bit pos="7" default="false">
+                <name lang="en">Enable</name>
+                <description lang="en">Enable (1) or disable (0) the decision matrix row.</description>
+            </bit>
+        </reg>
+        <reg page="0" offset="82" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 2: Class mask (low eight bits)</name>
+            <description lang="en">
+            The low eight bits of the class mask. Bit 8 is bit 1 of the flags.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="83" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 2: Class filter (low eight bits)</name>
+            <description lang="en">
+            The low eight bits of the class filter. Bit 8 is bit 0 of the flags.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="84" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 2: Type mask</name>
+            <description lang="en">
+            Type mask for the events that trigger the action.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="85" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 2: Type filter</name>
+            <description lang="en">
+            Type filter for the events that trigger the action.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="86" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 2: Action</name>
+            <description lang="en">
+            The action to do when an event matches the row.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="87" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 2: Action parameter</name>
+            <description lang="en">
+            Display register (action 1), parameter (action 2) or buffer index (action 3).
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="88" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 3: Oaddr</name>
+            <description lang="en">
+            Originating address. The nickname of the node that should trigger the action, checked if bit 6 of the flags is set. On Wi-Fi the last byte of the sender GUID is used.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="89" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 3: Flags</name>
+            <description lang="en">
+            Flags for the decision matrix row.\nBit 7 enables the row. Bit 6: check the originating address.\nBit 4/3: check zone/subzone (the module zone, the subzone of one of the lines).\nBit 1/0: bit 8 of the class mask/filter.
+            </description>
+            <access>rw</access>
+            <bit pos="0" default="false">
+                <name lang="en">Class filter bit 8</name>
+                <description lang="en">Bit 8 (the ninth bit) of the class filter.</description>
+            </bit>
+            <bit pos="1" default="false">
+                <name lang="en">Class mask bit 8</name>
+                <description lang="en">Bit 8 (the ninth bit) of the class mask.</description>
+            </bit>
+            <bit pos="2" default="false">
+                <name lang="en">Reserved</name>
+                <description lang="en">Not used.</description>
+            </bit>
+            <bit pos="3" default="false">
+                <name lang="en">Subzone match</name>
+                <description lang="en">If set the subzone of the event (data byte 2) must be the subzone of one of the lines (or 255).</description>
+            </bit>
+            <bit pos="4" default="false">
+                <name lang="en">Zone match</name>
+                <description lang="en">If set the zone of the event (data byte 1) must be the module zone (or 255).</description>
+            </bit>
+            <bit pos="5" default="false">
+                <name lang="en">Hardcoded</name>
+                <description lang="en">Not used.</description>
+            </bit>
+            <bit pos="6" default="false">
+                <name lang="en">Check originating address</name>
+                <description lang="en">If set the nickname of the sender must be the one in the Oaddr byte.</description>
+            </bit>
+            <bit pos="7" default="false">
+                <name lang="en">Enable</name>
+                <description lang="en">Enable (1) or disable (0) the decision matrix row.</description>
+            </bit>
+        </reg>
+        <reg page="0" offset="90" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 3: Class mask (low eight bits)</name>
+            <description lang="en">
+            The low eight bits of the class mask. Bit 8 is bit 1 of the flags.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="91" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 3: Class filter (low eight bits)</name>
+            <description lang="en">
+            The low eight bits of the class filter. Bit 8 is bit 0 of the flags.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="92" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 3: Type mask</name>
+            <description lang="en">
+            Type mask for the events that trigger the action.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="93" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 3: Type filter</name>
+            <description lang="en">
+            Type filter for the events that trigger the action.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="94" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 3: Action</name>
+            <description lang="en">
+            The action to do when an event matches the row.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="95" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 3: Action parameter</name>
+            <description lang="en">
+            Display register (action 1), parameter (action 2) or buffer index (action 3).
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="96" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 4: Oaddr</name>
+            <description lang="en">
+            Originating address. The nickname of the node that should trigger the action, checked if bit 6 of the flags is set. On Wi-Fi the last byte of the sender GUID is used.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="97" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 4: Flags</name>
+            <description lang="en">
+            Flags for the decision matrix row.\nBit 7 enables the row. Bit 6: check the originating address.\nBit 4/3: check zone/subzone (the module zone, the subzone of one of the lines).\nBit 1/0: bit 8 of the class mask/filter.
+            </description>
+            <access>rw</access>
+            <bit pos="0" default="false">
+                <name lang="en">Class filter bit 8</name>
+                <description lang="en">Bit 8 (the ninth bit) of the class filter.</description>
+            </bit>
+            <bit pos="1" default="false">
+                <name lang="en">Class mask bit 8</name>
+                <description lang="en">Bit 8 (the ninth bit) of the class mask.</description>
+            </bit>
+            <bit pos="2" default="false">
+                <name lang="en">Reserved</name>
+                <description lang="en">Not used.</description>
+            </bit>
+            <bit pos="3" default="false">
+                <name lang="en">Subzone match</name>
+                <description lang="en">If set the subzone of the event (data byte 2) must be the subzone of one of the lines (or 255).</description>
+            </bit>
+            <bit pos="4" default="false">
+                <name lang="en">Zone match</name>
+                <description lang="en">If set the zone of the event (data byte 1) must be the module zone (or 255).</description>
+            </bit>
+            <bit pos="5" default="false">
+                <name lang="en">Hardcoded</name>
+                <description lang="en">Not used.</description>
+            </bit>
+            <bit pos="6" default="false">
+                <name lang="en">Check originating address</name>
+                <description lang="en">If set the nickname of the sender must be the one in the Oaddr byte.</description>
+            </bit>
+            <bit pos="7" default="false">
+                <name lang="en">Enable</name>
+                <description lang="en">Enable (1) or disable (0) the decision matrix row.</description>
+            </bit>
+        </reg>
+        <reg page="0" offset="98" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 4: Class mask (low eight bits)</name>
+            <description lang="en">
+            The low eight bits of the class mask. Bit 8 is bit 1 of the flags.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="99" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 4: Class filter (low eight bits)</name>
+            <description lang="en">
+            The low eight bits of the class filter. Bit 8 is bit 0 of the flags.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="100" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 4: Type mask</name>
+            <description lang="en">
+            Type mask for the events that trigger the action.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="101" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 4: Type filter</name>
+            <description lang="en">
+            Type filter for the events that trigger the action.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="102" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 4: Action</name>
+            <description lang="en">
+            The action to do when an event matches the row.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="103" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 4: Action parameter</name>
+            <description lang="en">
+            Display register (action 1), parameter (action 2) or buffer index (action 3).
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="104" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 5: Oaddr</name>
+            <description lang="en">
+            Originating address. The nickname of the node that should trigger the action, checked if bit 6 of the flags is set. On Wi-Fi the last byte of the sender GUID is used.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="105" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 5: Flags</name>
+            <description lang="en">
+            Flags for the decision matrix row.\nBit 7 enables the row. Bit 6: check the originating address.\nBit 4/3: check zone/subzone (the module zone, the subzone of one of the lines).\nBit 1/0: bit 8 of the class mask/filter.
+            </description>
+            <access>rw</access>
+            <bit pos="0" default="false">
+                <name lang="en">Class filter bit 8</name>
+                <description lang="en">Bit 8 (the ninth bit) of the class filter.</description>
+            </bit>
+            <bit pos="1" default="false">
+                <name lang="en">Class mask bit 8</name>
+                <description lang="en">Bit 8 (the ninth bit) of the class mask.</description>
+            </bit>
+            <bit pos="2" default="false">
+                <name lang="en">Reserved</name>
+                <description lang="en">Not used.</description>
+            </bit>
+            <bit pos="3" default="false">
+                <name lang="en">Subzone match</name>
+                <description lang="en">If set the subzone of the event (data byte 2) must be the subzone of one of the lines (or 255).</description>
+            </bit>
+            <bit pos="4" default="false">
+                <name lang="en">Zone match</name>
+                <description lang="en">If set the zone of the event (data byte 1) must be the module zone (or 255).</description>
+            </bit>
+            <bit pos="5" default="false">
+                <name lang="en">Hardcoded</name>
+                <description lang="en">Not used.</description>
+            </bit>
+            <bit pos="6" default="false">
+                <name lang="en">Check originating address</name>
+                <description lang="en">If set the nickname of the sender must be the one in the Oaddr byte.</description>
+            </bit>
+            <bit pos="7" default="false">
+                <name lang="en">Enable</name>
+                <description lang="en">Enable (1) or disable (0) the decision matrix row.</description>
+            </bit>
+        </reg>
+        <reg page="0" offset="106" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 5: Class mask (low eight bits)</name>
+            <description lang="en">
+            The low eight bits of the class mask. Bit 8 is bit 1 of the flags.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="107" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 5: Class filter (low eight bits)</name>
+            <description lang="en">
+            The low eight bits of the class filter. Bit 8 is bit 0 of the flags.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="108" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 5: Type mask</name>
+            <description lang="en">
+            Type mask for the events that trigger the action.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="109" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 5: Type filter</name>
+            <description lang="en">
+            Type filter for the events that trigger the action.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="110" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 5: Action</name>
+            <description lang="en">
+            The action to do when an event matches the row.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="111" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 5: Action parameter</name>
+            <description lang="en">
+            Display register (action 1), parameter (action 2) or buffer index (action 3).
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="112" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 6: Oaddr</name>
+            <description lang="en">
+            Originating address. The nickname of the node that should trigger the action, checked if bit 6 of the flags is set. On Wi-Fi the last byte of the sender GUID is used.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="113" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 6: Flags</name>
+            <description lang="en">
+            Flags for the decision matrix row.\nBit 7 enables the row. Bit 6: check the originating address.\nBit 4/3: check zone/subzone (the module zone, the subzone of one of the lines).\nBit 1/0: bit 8 of the class mask/filter.
+            </description>
+            <access>rw</access>
+            <bit pos="0" default="false">
+                <name lang="en">Class filter bit 8</name>
+                <description lang="en">Bit 8 (the ninth bit) of the class filter.</description>
+            </bit>
+            <bit pos="1" default="false">
+                <name lang="en">Class mask bit 8</name>
+                <description lang="en">Bit 8 (the ninth bit) of the class mask.</description>
+            </bit>
+            <bit pos="2" default="false">
+                <name lang="en">Reserved</name>
+                <description lang="en">Not used.</description>
+            </bit>
+            <bit pos="3" default="false">
+                <name lang="en">Subzone match</name>
+                <description lang="en">If set the subzone of the event (data byte 2) must be the subzone of one of the lines (or 255).</description>
+            </bit>
+            <bit pos="4" default="false">
+                <name lang="en">Zone match</name>
+                <description lang="en">If set the zone of the event (data byte 1) must be the module zone (or 255).</description>
+            </bit>
+            <bit pos="5" default="false">
+                <name lang="en">Hardcoded</name>
+                <description lang="en">Not used.</description>
+            </bit>
+            <bit pos="6" default="false">
+                <name lang="en">Check originating address</name>
+                <description lang="en">If set the nickname of the sender must be the one in the Oaddr byte.</description>
+            </bit>
+            <bit pos="7" default="false">
+                <name lang="en">Enable</name>
+                <description lang="en">Enable (1) or disable (0) the decision matrix row.</description>
+            </bit>
+        </reg>
+        <reg page="0" offset="114" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 6: Class mask (low eight bits)</name>
+            <description lang="en">
+            The low eight bits of the class mask. Bit 8 is bit 1 of the flags.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="115" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 6: Class filter (low eight bits)</name>
+            <description lang="en">
+            The low eight bits of the class filter. Bit 8 is bit 0 of the flags.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="116" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 6: Type mask</name>
+            <description lang="en">
+            Type mask for the events that trigger the action.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="117" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 6: Type filter</name>
+            <description lang="en">
+            Type filter for the events that trigger the action.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="118" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 6: Action</name>
+            <description lang="en">
+            The action to do when an event matches the row.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="119" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 6: Action parameter</name>
+            <description lang="en">
+            Display register (action 1), parameter (action 2) or buffer index (action 3).
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="120" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 7: Oaddr</name>
+            <description lang="en">
+            Originating address. The nickname of the node that should trigger the action, checked if bit 6 of the flags is set. On Wi-Fi the last byte of the sender GUID is used.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="121" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 7: Flags</name>
+            <description lang="en">
+            Flags for the decision matrix row.\nBit 7 enables the row. Bit 6: check the originating address.\nBit 4/3: check zone/subzone (the module zone, the subzone of one of the lines).\nBit 1/0: bit 8 of the class mask/filter.
+            </description>
+            <access>rw</access>
+            <bit pos="0" default="false">
+                <name lang="en">Class filter bit 8</name>
+                <description lang="en">Bit 8 (the ninth bit) of the class filter.</description>
+            </bit>
+            <bit pos="1" default="false">
+                <name lang="en">Class mask bit 8</name>
+                <description lang="en">Bit 8 (the ninth bit) of the class mask.</description>
+            </bit>
+            <bit pos="2" default="false">
+                <name lang="en">Reserved</name>
+                <description lang="en">Not used.</description>
+            </bit>
+            <bit pos="3" default="false">
+                <name lang="en">Subzone match</name>
+                <description lang="en">If set the subzone of the event (data byte 2) must be the subzone of one of the lines (or 255).</description>
+            </bit>
+            <bit pos="4" default="false">
+                <name lang="en">Zone match</name>
+                <description lang="en">If set the zone of the event (data byte 1) must be the module zone (or 255).</description>
+            </bit>
+            <bit pos="5" default="false">
+                <name lang="en">Hardcoded</name>
+                <description lang="en">Not used.</description>
+            </bit>
+            <bit pos="6" default="false">
+                <name lang="en">Check originating address</name>
+                <description lang="en">If set the nickname of the sender must be the one in the Oaddr byte.</description>
+            </bit>
+            <bit pos="7" default="false">
+                <name lang="en">Enable</name>
+                <description lang="en">Enable (1) or disable (0) the decision matrix row.</description>
+            </bit>
+        </reg>
+        <reg page="0" offset="122" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 7: Class mask (low eight bits)</name>
+            <description lang="en">
+            The low eight bits of the class mask. Bit 8 is bit 1 of the flags.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="123" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 7: Class filter (low eight bits)</name>
+            <description lang="en">
+            The low eight bits of the class filter. Bit 8 is bit 0 of the flags.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="124" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 7: Type mask</name>
+            <description lang="en">
+            Type mask for the events that trigger the action.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="125" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 7: Type filter</name>
+            <description lang="en">
+            Type filter for the events that trigger the action.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="126" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 7: Action</name>
+            <description lang="en">
+            The action to do when an event matches the row.
+            </description>
+            <access>rw</access>
+        </reg>
+        <reg page="0" offset="127" default="0" bgcolor="0xCCCCCC">
+            <name lang="en">Decision matrix row 7: Action parameter</name>
+            <description lang="en">
+            Display register (action 1), parameter (action 2) or buffer index (action 3).
+            </description>
+            <access>rw</access>
+        </reg>
+    </registers>
+
+    <dmatrix>
+        <level>1</level>
+        <start page="0" offset="72"/>
+        <rowcnt>7</rowcnt>
+
+        <action code="0x00">
+            <name lang="en">NOOP</name>
+            <description lang="en">No operation.</description>
+        </action>
+
+        <action code="0x01">
+            <name lang="en">Store measurement in display register</name>
+            <description lang="en">
+            Store the data of a CLASS1.MEASUREMENT event (data coding byte and
+            value) in a display register. Escapes such as %rn23 show it. Other
+            classes are ignored.
+            </description>
+            <param>
+                <name lang="en">Display register</name>
+                <description lang="en">Display register 0-31.</description>
+            </param>
+        </action>
+
+        <action code="0x02">
+            <name lang="en">Store measurement in display parameter</name>
+            <description lang="en">
+            Store the data of a CLASS1.MEASUREMENT event (data coding byte and
+            value) in a display parameter. Escapes such as %pn1 show it. Other
+            classes are ignored.
+            </description>
+            <param>
+                <name lang="en">Display parameter</name>
+                <description lang="en">Display parameter 0-31.</description>
+            </param>
+        </action>
+
+        <action code="0x03">
+            <name lang="en">Set display base index</name>
+            <description lang="en">
+            Set the buffer index (register 32): the first buffer line shown in
+            static mode. Shows the buffer if the display was written directly.
+            Not saved: after a restart register 32 has its saved value.
+            </description>
+            <param>
+                <name lang="en">Buffer index</name>
+                <description lang="en">First buffer line to show.</description>
+            </param>
+        </action>
+
+    </dmatrix>
+
+    <events>
+
+        <event class="0x014" type="0x03" >
+            <name lang="en">On</name>
+            <description lang="en">A button goes from inactive to active (register 15 bit 2n).</description>
+            <priority>3</priority>
+            <data offset="0" >
+                <name lang="en">Index</name>
+                <description lang="en">Button 0-3.</description>
+            </data>
+            <data offset="1" >
+                <name lang="en">Zone</name>
+                <description lang="en">Module zone (register 0).</description>
+            </data>
+            <data offset="2" >
+                <name lang="en">Subzone</name>
+                <description lang="en">Subzone of line 0 (register 1).</description>
+            </data>
+        </event>
+
+        <event class="0x014" type="0x04" >
+            <name lang="en">Off</name>
+            <description lang="en">A button goes from active to inactive (register 15 bit 2n+1).</description>
+            <priority>3</priority>
+            <data offset="0" >
+                <name lang="en">Index</name>
+                <description lang="en">Button 0-3.</description>
+            </data>
+            <data offset="1" >
+                <name lang="en">Zone</name>
+                <description lang="en">Module zone (register 0).</description>
+            </data>
+            <data offset="2" >
+                <name lang="en">Subzone</name>
+                <description lang="en">Subzone of line 0 (register 1).</description>
+            </data>
+        </event>
+
+    </events>
+
+</module>
+</vscp>
