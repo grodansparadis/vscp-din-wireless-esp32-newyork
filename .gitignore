@@ -50,3 +50,6 @@ modules.order
 Module.symvers
 Mkfile.old
 dkms.conf
+
+# PDF manual made locally (docs tools/make-pdf.mjs)
+/docs/vscp-din-wireless-esp32-newyork.pdf
